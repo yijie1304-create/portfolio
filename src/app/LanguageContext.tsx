@@ -1,12 +1,14 @@
 'use client';
 
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { content, Language, ContentType } from './content';
+import { content, Language } from './content';
+
+type ContentData = typeof content.zh;
 
 interface LanguageContextType {
   lang: Language;
   setLang: (lang: Language) => void;
-  t: ContentType;
+  t: ContentData;
 }
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
