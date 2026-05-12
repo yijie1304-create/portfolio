@@ -1,0 +1,141 @@
+@import "tailwindcss";
+
+:root {
+  /* Y2K千禧复古风格 - NewJeans Bluebook 配色 */
+  --color-bg: #F8F5F0;
+  --color-bg-soft: #FFFBF7;
+  --color-primary: #7BA3C9;
+  --color-secondary: #E8B4B8;
+  --color-accent: #B8D4E3;
+  --color-text: #2D2D2D;
+  --color-text-soft: #6B6B6B;
+  --color-cream: #FFF5E6;
+  --color-pink: #FFD1DC;
+  --color-blue: #A8D8EA;
+}
+
+@theme inline {
+  --color-background: var(--color-bg);
+  --color-foreground: var(--color-text);
+  --font-sans: var(--font-inter);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-inter), system-ui, sans-serif;
+  overflow-x: hidden;
+}
+
+/* 丝印效果 - grain texture overlay */
+.grain-texture::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23noise)'/%3E%3C/svg%3E");
+  z-index: 9999;
+}
+
+/* 拼图块样式 */
+.puzzle-piece {
+  position: relative;
+  overflow: hidden;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+}
+
+.puzzle-piece::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.1);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.puzzle-piece:hover::after {
+  opacity: 1;
+}
+
+.puzzle-piece:hover {
+  transform: scale(1.02) rotate(0deg) !important;
+  z-index: 10;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+}
+
+/* 字母飘落动画 */
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.6;
+  }
+  90% {
+    opacity: 0.3;
+  }
+  100% {
+    transform: translateY(100vh) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+.floating-letter {
+  animation: float linear infinite;
+  will-change: transform, opacity;
+}
+
+/* 板块卡片样式 */
+.section-card {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  transition: all 0.3s ease;
+}
+
+.section-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 40px rgba(123, 163, 201, 0.15);
+}
+
+/* 语言切换按钮 */
+.lang-toggle {
+  font-family: 'Courier New', monospace;
+  letter-spacing: 0.1em;
+}
+
+/* 滚动条样式 */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-primary);
+  border-radius: 3px;
+}
+
+/* 页面过渡动画 */
+.page-enter {
+  opacity: 0;
+  transform: translateY(20px);
+}
+
+.page-enter-active {
+  opacity: 1;
+  transform: translateY(0);
+  transition: all 0.5s ease;
+}
