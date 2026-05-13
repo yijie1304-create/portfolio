@@ -1,8 +1,7 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { useLanguage } from './LanguageContext';
 
 const quotes = [
@@ -29,31 +28,29 @@ interface PuzzlePiece {
   x: number;
   y: number;
   rotate: number;
-  backgroundPosition: string;
   link: string;
   label: string;
+  labelEn: string;
 }
 
 export default function Home() {
   const { t, lang, setLang } = useLanguage();
   const [isAssembled, setIsAssembled] = useState(false);
   const [showQuote, setShowQuote] = useState(false);
-  const [fallingChars, setFallingChars] = useState<{id: number, char: string, x: number, delay: number}[]>([]);
-  const [ripples, setRipples] = useState<{id: number, x: number, y: number, key: number}[]>([]);
+  const [fallingChars, setFallingChars] = useState<{id: number, char: string, x: number}[]>([]);
   const [showContactModal, setShowContactModal] = useState(false);
   const [typingText, setTypingText] = useState('');
   const [cards, setCards] = useState<{id: number, text: string, x: number, y: number, name: string}[]>([]);
   const [cardName, setCardName] = useState('');
   const [draggedCard, setDraggedCard] = useState<number | null>(null);
   const [showSecretPanel, setShowSecretPanel] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
 
-  // Initial scattered positions
+  // Initial scattered positions - more scattered look
   const initialPieces: PuzzlePiece[] = [
-    { id: 0, x: -60, y: -80, rotate: -8, backgroundPosition: '0% 0%', link: '/about', label: 'About' },
-    { id: 1, x: 60, y: -60, rotate: 6, backgroundPosition: '50% 0%', link: '/experience', label: 'Experience' },
-    { id: 2, x: -80, y: 40, rotate: 4, backgroundPosition: '0% 50%', link: '/project', label: 'Project' },
-    { id: 3, x: 80, y: 60, rotate: -5, backgroundPosition: '50% 50%', link: '/now', label: 'Now' },
+    { id: 0, x: -80, y: -100, rotate: -12, link: '/about', label: '关于', labelEn: 'About' },
+    { id: 1, x: 100, y: -80, rotate: 8, link: '/experience', label: '经历', labelEn: 'Experience' },
+    { id: 2, x: -120, y: 60, rotate: 6, link: '/project', label: '项目', labelEn: 'Project' },
+    { id: 3, x: 80, y: 100, rotate: -6, link: '/now', label: '现在', labelEn: 'Now' },
   ];
 
   const [pieces, setPieces] = useState(initialPieces);
@@ -61,33 +58,39 @@ export default function Home() {
   // Toggle puzzle assembly
   const toggleAssembly = useCallback(() => {
     if (isAssembled) {
+      // Scatter
       setPieces(initialPieces);
       setShowQuote(false);
     } else {
+      // Assemble
       setPieces(pieces.map(p => ({ ...p, x: 0, y: 0, rotate: 0 })));
-      setTimeout(() => setShowQuote(true), 500);
+      setTimeout(() => setShowQuote(true), 600);
     }
     setIsAssembled(!isAssembled);
   }, [isAssembled]);
 
   // Click on piece to navigate
   const handlePieceClick = (e: React.MouseEvent, piece: PuzzlePiece) => {
-    if (!isAssembled) return;
-    e.preventDefault();
-    window.location.href = piece.link;
+    if (!isAssembled) {
+      e.preventDefault();
+      // First click assembles the puzzle
+      setPieces(pieces.map(p => ({ ...p, x: 0, y: 0, rotate: 0 })));
+      setIsAssembled(true);
+      setTimeout(() => setShowQuote(true), 600);
+    }
+    // If already assembled, navigate
   };
 
   // Generate falling letters
   useEffect(() => {
     const interval = setInterval(() => {
       const newChar = fallingLetters[Math.floor(Math.random() * fallingLetters.length)];
-      setFallingChars(prev => [...prev.slice(-20), {
-        id: Date.now(),
+      setFallingChars(prev => [...prev.slice(-15), {
+        id: Date.now() + Math.random(),
         char: newChar,
-        x: Math.random() * 100,
-        delay: 0
+        x: Math.random() * 100
       }]);
-    }, 800);
+    }, 1000);
 
     return () => clearInterval(interval);
   }, []);
@@ -96,19 +99,18 @@ export default function Home() {
   useEffect(() => {
     const timer = setTimeout(() => {
       setFallingChars(prev => prev.slice(1));
-    }, 4000);
+    }, 5000);
     return () => clearTimeout(timer);
   }, [fallingChars]);
 
-  // Handle typing
+  // Handle typing in contact modal
   const handleTyping = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' && typingText.trim()) {
-      const rect = (e.target as HTMLInputElement).getBoundingClientRect();
       setCards(prev => [...prev, {
         id: Date.now(),
         text: typingText,
-        x: rect.left + Math.random() * 100 - 50,
-        y: rect.top - 100,
+        x: Math.random() * 200 + 100,
+        y: Math.random() * 100 + 100,
         name: cardName || 'Anonymous'
       }]);
       setTypingText('');
@@ -130,9 +132,7 @@ export default function Home() {
       ));
     };
 
-    const handleMouseUp = () => {
-      setDraggedCard(null);
-    };
+    const handleMouseUp = () => setDraggedCard(null);
 
     window.addEventListener('mousemove', handleMouseMove);
     window.addEventListener('mouseup', handleMouseUp);
@@ -143,22 +143,26 @@ export default function Home() {
     };
   }, [draggedCard]);
 
+  const getPieceStyle = (index: number) => {
+    // Each piece shows correct quadrant of the photo
+    const positions = ['0% 0%', '50% 0%', '0% 50%', '50% 50%'];
+    return {
+      backgroundImage: 'url(/photo.jpg)',
+      backgroundPosition: positions[index],
+      backgroundSize: '200% 200%',
+    };
+  };
+
   return (
-    <main
-      ref={containerRef}
-      className="min-h-screen bg-[#F8F5F0] relative overflow-hidden cursor-custom"
-      style={{
-        cursor: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='8' fill='none' stroke='%237BA3C9' stroke-width='2'/%3E%3Ccircle cx='12' cy='12' r='2' fill='%237BA3C9'/%3E%3C/svg%3E"), auto`
-      }}
-    >
+    <main className="min-h-screen bg-[#FAF7F2] relative overflow-hidden grain-texture">
       {/* 复古网格背景 */}
-      <div className="absolute inset-0 opacity-[0.03] pointer-events-none"
+      <div className="absolute inset-0 opacity-[0.04] pointer-events-none"
         style={{
           backgroundImage: `
-            linear-gradient(#7BA3C9 1px, transparent 1px),
-            linear-gradient(90deg, #7BA3C9 1px, transparent 1px)
+            linear-gradient(#8B7355 1px, transparent 1px),
+            linear-gradient(90deg, #8B7355 1px, transparent 1px)
           `,
-          backgroundSize: '20px 20px'
+          backgroundSize: '24px 24px'
         }}
       />
 
@@ -166,110 +170,96 @@ export default function Home() {
       <nav className="absolute top-4 right-6 z-50 flex items-center gap-4">
         <button
           onClick={() => setShowContactModal(true)}
-          className="px-4 py-2 text-sm bg-white/60 backdrop-blur-sm rounded-full border border-[#E8B4B8] text-[#2D2D2D] hover:bg-[#E8B4B8] transition-all font-serif tracking-wide"
+          className="px-5 py-2 text-sm bg-[#FDF6E3] backdrop-blur-sm rounded-full border-2 border-[#8B7355] text-[#3D3D3D] hover:bg-[#E8D5B7] transition-all font-handwriting text-base shadow-sm"
+          style={{ boxShadow: '2px 2px 0 #8B7355' }}
         >
           ✉ {lang === 'zh' ? '联系我' : 'Contact'}
         </button>
         <button
           onClick={() => setLang(lang === 'zh' ? 'en' : 'zh')}
-          className="px-3 py-1 text-sm text-[#6B6B6B] hover:text-[#7BA3C9] transition-colors border border-[#7BA3C9]/30 rounded-full font-mono"
+          className="px-3 py-1 text-sm text-[#7A7A7A] hover:text-[#8B7355] transition-colors border border-[#8B7355]/30 rounded-full font-mono text-xs"
         >
           {lang === 'zh' ? 'EN' : '中文'}
         </button>
       </nav>
 
       {/* 拼图区域 */}
-      <div
-        className="absolute inset-0 flex items-center justify-center cursor-pointer"
-        onClick={toggleAssembly}
-      >
-        <div className="relative w-[320px] h-[320px] md:w-[400px] md:h-[400px]">
+      <div className="absolute inset-0 flex items-center justify-center">
+        <div
+          className="relative cursor-pointer select-none"
+          onClick={toggleAssembly}
+          style={{ width: 'min(360px, 85vw)', height: 'min(360px, 85vw)' }}
+        >
           {pieces.map((piece, i) => (
-            <Link
+            <div
               key={piece.id}
-              href={piece.link}
-              onClick={(e) => handlePieceClick(e, piece)}
-              className="absolute w-1/2 h-1/2 transition-all duration-700 ease-out"
+              className="absolute transition-all duration-700 ease-out"
               style={{
-                left: piece.id % 2 === 0 ? 0 : '50%',
-                top: piece.id < 2 ? 0 : '50%',
+                width: '50%',
+                height: '50%',
+                left: i % 2 === 0 ? 0 : '50%',
+                top: i < 2 ? 0 : '50%',
                 transform: `translate(${piece.x}px, ${piece.y}px) rotate(${piece.rotate}deg)`,
                 zIndex: isAssembled ? 1 : 10 - i,
               }}
             >
-              {/* 拼图块 - 带拼图边缘 */}
-              <div
-                className="w-full h-full bg-cover bg-center overflow-hidden"
-                style={{
-                  backgroundImage: 'url(/photo.jpg)',
-                  backgroundPosition: piece.backgroundPosition,
-                  backgroundSize: '200% 200%',
-                  clipPath: getPuzzleClipPath(i),
-                  boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
-                  border: '2px solid rgba(255,255,255,0.8)',
-                }}
-              />
-              {/* 标签 */}
-              <div
-                className="absolute bottom-2 left-1/2 -translate-x-1/2 px-3 py-1 bg-white/80 backdrop-blur-sm rounded-full text-xs font-serif whitespace-nowrap"
-                style={{
-                  transform: `translateX(-50%) rotate(${-piece.rotate}deg)`,
-                }}
+              <Link
+                href={piece.link}
+                onClick={(e) => handlePieceClick(e, piece)}
+                className="block w-full h-full relative overflow-hidden"
+                style={getPieceStyle(i)}
               >
-                {piece.label}
-              </div>
-            </Link>
+                {/* 拼图边缘效果 */}
+                <div className="absolute inset-0 pointer-events-none"
+                  style={{
+                    clipPath: getPuzzleClipPath(i),
+                    boxShadow: '0 2px 12px rgba(0,0,0,0.1)',
+                  }}
+                />
+
+                {/* 标签 - 与图片融为一体 */}
+                <div
+                  className="absolute inset-0 flex items-center justify-center pointer-events-none"
+                >
+                  <span
+                    className="text-white font-handwriting text-2xl md:text-3xl font-bold drop-shadow-lg"
+                    style={{
+                      textShadow: '2px 2px 4px rgba(0,0,0,0.5), 0 0 20px rgba(0,0,0,0.3)',
+                      transform: `rotate(${-piece.rotate}deg)`,
+                    }}
+                  >
+                    {lang === 'zh' ? piece.label : piece.labelEn}
+                  </span>
+                </div>
+              </Link>
+            </div>
           ))}
 
-          {/* 隐藏的引言 */}
+          {/* 组装后的引言 */}
           {showQuote && isAssembled && (
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <p className="text-lg md:text-xl font-serif italic text-[#7BA3C9] text-center px-4 animate-fade-in">
-                I'm rooted but I flow.
+              <p className="text-xl md:text-2xl font-handwriting italic text-white text-center px-4"
+                style={{
+                  textShadow: '2px 2px 8px rgba(0,0,0,0.6), 0 0 30px rgba(0,0,0,0.4)',
+                  animation: 'fadeInScale 0.8s ease forwards'
+                }}>
+                I&apos;m rooted but I flow.
               </p>
             </div>
           )}
         </div>
       </div>
 
-      {/* 打字机输入 */}
-      <div className="absolute bottom-32 left-1/2 -translate-x-1/2 z-40">
-        <div className="bg-[#2D2D2D] px-6 py-4 rounded-lg shadow-xl border-4 border-[#4A4A4A]">
-          <p className="text-[#7BA3C9] text-xs mb-2 font-mono">◆ Typewriter v1.0 ◆</p>
-          <input
-            type="text"
-            value={typingText}
-            onChange={(e) => setTypingText(e.target.value)}
-            onKeyDown={handleTyping}
-            placeholder="write something fun..."
-            className="bg-transparent text-[#E8B4B8] font-mono text-sm outline-none w-48 placeholder:text-[#6B6B6B]"
-          />
-        </div>
-      </div>
-
-      {/* 卡片区域 */}
-      {cards.map(card => (
-        <div
-          key={card.id}
-          onMouseDown={(e) => handleCardDrag(e, card.id)}
-          className="absolute z-50 cursor-grab active:cursor-grabbing"
-          style={{ left: card.x, top: card.y }}
-        >
-          <div className="bg-[#FFF5E6] p-4 rounded-lg shadow-lg border-2 border-[#E8B4B8] font-mono text-sm max-w-[200px]">
-            <p className="text-[#2D2D2D]">{card.text}</p>
-            <p className="text-xs text-[#6B6B6B] mt-2">— {card.name}</p>
-          </div>
-        </div>
-      ))}
-
       {/* 掉落的字母 */}
-      {fallingChars.map((fc, i) => (
+      {fallingChars.map((fc) => (
         <div
           key={fc.id}
-          className="absolute top-0 font-serif text-[#7BA3C9] opacity-60 pointer-events-none"
+          className="absolute font-handwriting text-[#8B7355]/50 pointer-events-none"
           style={{
             left: `${fc.x}%`,
-            animation: `fall ${4}s linear forwards`,
+            top: '-20px',
+            animation: `letterFall 5s linear forwards`,
+            fontSize: '14px'
           }}
         >
           {fc.char}
@@ -277,134 +267,155 @@ export default function Home() {
       ))}
 
       {/* 底部波动文字 */}
-      <div className="absolute bottom-0 left-0 right-0 h-32 overflow-hidden pointer-events-none">
-        <div
-          className="absolute bottom-0 left-0 right-0 text-xs text-[#6B6B6B]/40 font-serif leading-relaxed"
-          style={{
-            writingMode: 'horizontal-tb',
-            wordSpacing: '0',
-          }}
-        >
-          {quotes.map((q, qi) => (
-            <span key={qi} className="animate-wave" style={{ animationDelay: `${qi * 0.5}s` }}>
-              {q}{' '}
+      <div className="absolute bottom-0 left-0 right-0 h-40 overflow-hidden pointer-events-none">
+        <div className="absolute bottom-0 left-0 right-0 text-[11px] text-[#7A7A7A]/35 font-handwriting leading-[1.6] p-4"
+          style={{ columnCount: 3, columnGap: '20px' }}>
+          {[...quotes, ...quotes, ...quotes].map((q, qi) => (
+            <span key={qi} className="inline-block mr-2" style={{ animation: `gentleWave 6s ease-in-out infinite`, animationDelay: `${(qi % quotes.length) * 0.4}s` }}>
+              {q}
             </span>
           ))}
         </div>
       </div>
 
-      {/* 联系方式弹窗 */}
+      {/* 联系方式弹窗 - 打字机样式 */}
       {showContactModal && (
         <div
-          className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm"
           onClick={() => setShowContactModal(false)}
         >
           <div
-            className="bg-[#F8F5F0] p-8 rounded-lg max-w-md w-full border-4 border-[#2D2D2D]"
+            className="bg-[#FDF6E3] p-8 rounded-lg max-w-lg w-full border-4 border-[#3D3D3D] shadow-2xl relative"
             onClick={(e) => e.stopPropagation()}
+            style={{ boxShadow: '8px 8px 0 rgba(0,0,0,0.1)' }}
           >
-            <h2 className="text-2xl font-serif text-[#2D2D2D] mb-4">✉ Contact Me</h2>
-            <p className="font-mono text-sm text-[#6B6B6B] mb-6">Email: 3155401978@qq.com</p>
+            {/* 打字机装饰 */}
+            <div className="absolute -top-4 left-8 bg-[#3D3D3D] text-[#FDF6E3] px-4 py-1 font-mono text-sm">
+              ◆ Typewriter ◆
+            </div>
 
-            {showSecretPanel && (
-              <div className="mt-4 p-4 bg-white rounded border border-[#E8B4B8]">
-                <h3 className="font-mono text-sm mb-2">Visitor Messages:</h3>
-                {cards.length === 0 ? (
-                  <p className="text-xs text-[#6B6B6B]">No messages yet</p>
-                ) : (
-                  cards.map(c => (
-                    <div key={c.id} className="border-b border-[#E8B4B8]/30 py-2">
-                      <p className="font-mono text-sm">{c.text}</p>
-                      <p className="text-xs text-[#6B6B6B]">from: {c.name}</p>
+            <h2 className="text-3xl font-handwriting text-[#3D3D3D] mb-2 mt-4">Leave a Message</h2>
+            <p className="font-mono text-sm text-[#7A7A7A] mb-6">Your words will appear as cards</p>
+
+            {/* 打字输入 */}
+            <div className="bg-[#2D2D2D] p-6 rounded-lg mb-6 border-4 border-[#4A4A4A]">
+              <div className="flex items-center gap-2 mb-4">
+                <div className="w-3 h-3 rounded-full bg-[#C9A7A7]"></div>
+                <div className="w-3 h-3 rounded-full bg-[#B8C5D6]"></div>
+                <div className="w-3 h-3 rounded-full bg-[#8B7355]"></div>
+              </div>
+              <input
+                type="text"
+                value={cardName}
+                onChange={(e) => setCardName(e.target.value)}
+                placeholder="Your name..."
+                className="w-full bg-transparent text-[#E8D5B7] font-mono text-sm outline-none mb-3 border-b border-[#4A4A4A] pb-2 placeholder:text-[#7A7A7A]"
+              />
+              <input
+                type="text"
+                value={typingText}
+                onChange={(e) => setTypingText(e.target.value)}
+                onKeyDown={handleTyping}
+                placeholder="write something fun... (press Enter)"
+                className="w-full bg-transparent text-[#E8D5B7] font-mono text-base outline-none placeholder:text-[#7A7A7A]"
+              />
+              <div className="mt-4 text-[#8B7355] font-mono text-xs animate-pulse">
+                ▌
+              </div>
+            </div>
+
+            {/* 卡片展示区 */}
+            <div className="min-h-[100px] relative">
+              {cards.length === 0 ? (
+                <p className="text-center text-[#7A7A7A] font-mono text-sm">No messages yet...</p>
+              ) : (
+                <div className="space-y-3">
+                  {cards.map(card => (
+                    <div key={card.id} className="bg-white p-4 rounded border-2 border-[#8B7355] font-mono">
+                      <p className="text-[#3D3D3D]">{card.text}</p>
+                      <p className="text-xs text-[#7A7A7A] mt-2">— {card.name}</p>
                     </div>
-                  ))
-                )}
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* 管理员查看按钮 */}
+            {cards.length > 0 && (
+              <div className="mt-6 pt-4 border-t border-[#E8D5B7]">
+                <button
+                  onClick={() => setShowSecretPanel(!showSecretPanel)}
+                  className="text-xs text-[#7A7A7A] hover:text-[#8B7355] font-mono underline"
+                >
+                  {showSecretPanel ? '▲ Hide all messages' : '▼ Show all messages'}
+                </button>
               </div>
             )}
 
             <button
-              onClick={() => setShowSecretPanel(!showSecretPanel)}
-              className="mt-4 px-4 py-2 bg-[#7BA3C9] text-white rounded font-mono text-sm"
-            >
-              {showSecretPanel ? 'Hide Messages' : 'Show My Messages'}
-            </button>
-
-            <button
               onClick={() => setShowContactModal(false)}
-              className="mt-4 ml-4 px-4 py-2 border border-[#2D2D2D] rounded font-mono text-sm"
+              className="mt-6 px-6 py-2 bg-[#3D3D3D] text-[#FDF6E3] rounded font-mono text-sm hover:bg-[#4A4A4A] transition-colors"
             >
-              Close
+              Close ✕
             </button>
           </div>
         </div>
       )}
 
       <style jsx global>{`
-        @keyframes fall {
+        @keyframes letterFall {
           0% {
-            transform: translateY(-20px);
+            transform: translateY(0) rotate(0deg);
             opacity: 0;
           }
           10% {
-            opacity: 0.6;
+            opacity: 0.5;
           }
           90% {
             opacity: 0.3;
           }
           100% {
-            transform: translateY(100vh);
+            transform: translateY(100vh) rotate(360deg);
             opacity: 0;
           }
         }
 
-        @keyframes wave {
+        @keyframes gentleWave {
           0%, 100% {
-            transform: translateY(0) translateX(0);
-          }
-          25% {
-            transform: translateY(-3px) translateX(2px);
+            transform: translateY(0);
           }
           50% {
-            transform: translateY(-6px) translateX(0);
-          }
-          75% {
-            transform: translateY(-3px) translateX(-2px);
+            transform: translateY(-3px);
           }
         }
 
-        .animate-wave {
-          display: inline-block;
-          animation: wave 8s ease-in-out infinite;
+        @keyframes fadeInScale {
+          from {
+            opacity: 0;
+            transform: scale(0.8);
+          }
+          to {
+            opacity: 1;
+            transform: scale(1);
+          }
         }
 
-        .animate-fade-in {
-          animation: fadeIn 1s ease forwards;
-        }
-
-        @keyframes fadeIn {
-          from { opacity: 0; transform: scale(0.9); }
-          to { opacity: 1; transform: scale(1); }
-        }
-
-        .cursor-custom {
-          cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%237BA3C9' stroke-width='2' stroke-dasharray='4 2'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%237BA3C9'/%3E%3C/svg%3E"), auto;
+        @keyframes blink {
+          0%, 50% { opacity: 1; }
+          51%, 100% { opacity: 0; }
         }
       `}</style>
     </main>
   );
 }
 
-// 拼图边缘路径 - 简化版本
+// 拼图边缘路径 - 更自然的凹凸效果
 function getPuzzleClipPath(index: number): string {
   const paths = [
-    // 左上 - 右边凸起，下边凹进
-    'polygon(0% 0%, 85% 5%, 95% 0%, 100% 15%, 105% 25%, 100% 35%, 95% 40%, 100% 85%, 90% 90%, 100% 100%, 0% 100%, 0% 0%)',
-    // 右上 - 左边凹进，下边凸起
-    'polygon(5% 0%, 15% -5%, 10% 15%, 0% 25%, 5% 35%, 0% 40%, 5% 85%, 0% 90%, 5% 100%, 100% 100%, 100% 0%, 5% 0%)',
-    // 左下 - 上边凸起，右边凹进
-    'polygon(0% 0%, 100% 0%, 100% 15%, 95% 25%, 100% 35%, 95% 40%, 90% 60%, 95% 65%, 90% 100%, 0% 100%, 0% 65%, 5% 60%, 0% 55%)',
-    // 右下 - 上边凹进，左边凸起
-    'polygon(0% 0%, 100% 0%, 100% 65%, 95% 70%, 100% 75%, 100% 100%, 0% 100%, 5% 90%, 0% 85%, 5% 40%, 0% 35%, 5% 25%, 0% 15%)',
+    'polygon(0% 0%, 92% 0%, 100% 8%, 105% 20%, 100% 30%, 93% 50%, 100% 92%, 0% 100%, 0% 0%)',
+    'polygon(8% 0%, 100% 0%, 100% 50%, 93% 70%, 100% 80%, 95% 100%, 0% 100%, 0% 92%, 8% 50%, 0% 8%)',
+    'polygon(0% 8%, 7% 0%, 100% 0%, 100% 50%, 93% 50%, 100% 70%, 100% 100%, 0% 100%, 0% 50%, 7% 50%, 0% 30%)',
+    'polygon(0% 0%, 100% 0%, 100% 92%, 93% 100%, 0% 100%, 0% 70%, 7% 50%, 0% 50%)',
   ];
   return paths[index] || paths[0];
 }
